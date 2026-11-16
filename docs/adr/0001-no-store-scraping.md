@@ -1,0 +1,3 @@
+# Food data comes only from open or official databases, never store websites
+
+Users want "the exact item from Albert Heijn / Jumbo / Tesco / Walmart / Trader Joe's / Kroger". We look items up by barcode (GTIN) in Open Food Facts and USDA FoodData Central (plus optional user-keyed FatSecret/Edamam), and fall back to user entry contributed back to Open Food Facts. We do not scrape store sites or call unofficial store APIs: their terms forbid it, they break without notice (AppiePy died in 2021), and it would put the open-source project at legal risk. Store-brand coverage therefore depends on open databases.

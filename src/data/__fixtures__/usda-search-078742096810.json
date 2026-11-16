@@ -1,0 +1,136 @@
+{
+ "totalHits": 1,
+ "foods": [
+  {
+   "fdcId": 2048200,
+   "description": "GREAT VALUE, ALMONDS, SMOKE",
+   "brandName": "GREAT VALUE",
+   "brandOwner": "Wal-Mart Stores, Inc.",
+   "gtinUpc": "078742096810",
+   "servingSize": 31,
+   "servingSizeUnit": "g",
+   "householdServingFullText": "0.25 cup",
+   "foodNutrients": [
+    {
+     "nutrientId": 1003,
+     "nutrientNumber": "203",
+     "nutrientName": "Protein",
+     "unitName": "G",
+     "value": 19.4
+    },
+    {
+     "nutrientId": 1004,
+     "nutrientNumber": "204",
+     "nutrientName": "Total lipid (fat)",
+     "unitName": "G",
+     "value": 54.8
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientNumber": "205",
+     "nutrientName": "Carbohydrate, by difference",
+     "unitName": "G",
+     "value": 16.1
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientNumber": "208",
+     "nutrientName": "Energy",
+     "unitName": "KCAL",
+     "value": 613
+    },
+    {
+     "nutrientId": 2000,
+     "nutrientNumber": "269",
+     "nutrientName": "Total Sugars",
+     "unitName": "G",
+     "value": 3.23
+    },
+    {
+     "nutrientId": 1079,
+     "nutrientNumber": "291",
+     "nutrientName": "Fiber, total dietary",
+     "unitName": "G",
+     "value": 9.7
+    },
+    {
+     "nutrientId": 1087,
+     "nutrientNumber": "301",
+     "nutrientName": "Calcium, Ca",
+     "unitName": "MG",
+     "value": 258
+    },
+    {
+     "nutrientId": 1089,
+     "nutrientNumber": "303",
+     "nutrientName": "Iron, Fe",
+     "unitName": "MG",
+     "value": 3.48
+    },
+    {
+     "nutrientId": 1092,
+     "nutrientNumber": "306",
+     "nutrientName": "Potassium, K",
+     "unitName": "MG",
+     "value": 677
+    },
+    {
+     "nutrientId": 1093,
+     "nutrientNumber": "307",
+     "nutrientName": "Sodium, Na",
+     "unitName": "MG",
+     "value": 484
+    },
+    {
+     "nutrientId": 1104,
+     "nutrientNumber": "318",
+     "nutrientName": "Vitamin A, IU",
+     "unitName": "IU",
+     "value": 0
+    },
+    {
+     "nutrientId": 1162,
+     "nutrientNumber": "401",
+     "nutrientName": "Vitamin C, total ascorbic acid",
+     "unitName": "MG",
+     "value": 0
+    },
+    {
+     "nutrientId": 1253,
+     "nutrientNumber": "601",
+     "nutrientName": "Cholesterol",
+     "unitName": "MG",
+     "value": 0
+    },
+    {
+     "nutrientId": 1257,
+     "nutrientNumber": "605",
+     "nutrientName": "Fatty acids, total trans",
+     "unitName": "G",
+     "value": 0
+    },
+    {
+     "nutrientId": 1258,
+     "nutrientNumber": "606",
+     "nutrientName": "Fatty acids, total saturated",
+     "unitName": "G",
+     "value": 4.84
+    },
+    {
+     "nutrientId": 1292,
+     "nutrientNumber": "645",
+     "nutrientName": "Fatty acids, total monounsaturated",
+     "unitName": "G",
+     "value": 35.5
+    },
+    {
+     "nutrientId": 1293,
+     "nutrientNumber": "646",
+     "nutrientName": "Fatty acids, total polyunsaturated",
+     "unitName": "G",
+     "value": 12.9
+    }
+   ]
+  }
+ ]
+}
