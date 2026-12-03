@@ -2,7 +2,7 @@
   "expo": {
     "name": "OpenMacro",
     "slug": "OpenMacro",
-    "version": "1.0.0",
+    "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "openmacro",
@@ -19,7 +19,10 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "app.openmacro"
+      "package": "app.openmacro",
+      "permissions": [
+        "android.permission.CAMERA"
+      ]
     },
     "web": {
       "output": "server",
@@ -51,6 +54,17 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "ab66147d-f7df-4b7b-ae3b-4d076bee6e84"
+      }
+    },
+    "owner": "adhyanth29"
   }
 }
