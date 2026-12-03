@@ -43,8 +43,9 @@ export default function Scan() {
     return (
       <Screen>
         <T v="title">Not found</T>
-        <T muted>Barcode {status.missing} isn’t in Open Food Facts or USDA, or you’re offline. Add it from the label once and it’s saved on your phone.</T>
-        <Button label="Create this food" onPress={() => router.replace({ pathname: '/custom-food', params: { barcode: status.missing, date, meal } })} />
+        <T muted>Barcode {status.missing} isn’t in Open Food Facts or USDA, or you’re offline. Scan its nutrition label once and it’s saved on your phone.</T>
+        <Button label="Scan nutrition label" onPress={() => router.replace({ pathname: '/custom-food', params: { barcode: status.missing, date, meal, scan: '1' } })} />
+        <Button label="Type it in" kind="secondary" onPress={() => router.replace({ pathname: '/custom-food', params: { barcode: status.missing, date, meal } })} />
         <Button label="Scan again" kind="secondary" onPress={() => ((busy.current = false), setStatus({}))} />
       </Screen>
     );

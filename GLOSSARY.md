@@ -61,3 +61,7 @@ _Avoid_: Food entry, record
 **Nutrient snapshot**:
 The nutrients of a log entry frozen at the time of logging, so later edits to the food don't rewrite history.
 _Avoid_: Cached nutrients
+
+**Label scan**:
+Reading the nutrition table on a package with the phone camera to fill in a food's values, which the user checks before saving.
+_Avoid_: OCR, photo logging
