@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 
-import type { LabelValues } from '@/core/label';
+import { energyAddsUp, type LabelValues } from '@/core/label';
 import { saveFood } from '@/db/repo';
 import { Button, Card, Field, Row, Screen, Segmented, T } from '@/ui/kit';
 import { LabelScanner } from '@/ui/label-scanner';
@@ -16,6 +16,7 @@ export default function CustomFood() {
   const params = useLocalSearchParams<{ barcode?: string; date?: string; meal?: string; scan?: string }>();
   const [scanning, setScanning] = useState(params.scan === '1');
   const [missing, setMissing] = useState<string[] | null>(null);
+  const [mismatch, setMismatch] = useState(false);
   const [f, setF] = useState({ name: '', brand: '', barcode: params.barcode ?? '', servingName: '1 serving', grams: '', per: 'serving' as 'serving' | '100g', kcal: '', protein: '', fat: '', carbs: '', fiber: '' });
   const set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
 
@@ -25,8 +26,10 @@ export default function CustomFood() {
 
   function fromLabel(v: LabelValues) {
     setScanning(false);
+    setMismatch(energyAddsUp(v) === false);
     setMissing(Object.entries({ kcal: v.kcal, protein: v.proteinG, fat: v.fatG, carbs: v.carbG }).filter(([, n]) => n === undefined).map(([k]) => k));
-    const serving = v.servingG ? { servingName: f.servingName, grams: text(v.servingG) } : v.per === '100g' ? { servingName: '100 g', grams: '100' } : {};
+    // Reset serving fields on every scan so a previous label's size isn't reused.
+    const serving = v.servingG ? { servingName: '1 serving', grams: text(v.servingG) } : v.per === '100g' ? { servingName: '100 g', grams: '100' } : { servingName: '1 serving', grams: '' };
     setF({ ...f, ...serving, per: v.per, kcal: text(v.kcal), protein: text(v.proteinG), fat: text(v.fatG), carbs: text(v.carbG), fiber: text(v.fiberG) });
   }
 
@@ -72,6 +75,7 @@ export default function CustomFood() {
         {missing && (
           <T v="caption" muted>
             Read from the label: check the numbers before saving.{missing.length > 0 && ` Couldn’t read ${missing.join(', ')}.`}
+            {mismatch && ' kcal doesn’t match protein, fat and carbs, so one of them was probably misread.'}
           </T>
         )}
       </Card>

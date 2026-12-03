@@ -4,7 +4,7 @@ import { File } from 'expo-file-system';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Modal, View } from 'react-native';
 
-import { parseLabel, rowsFromLines, type LabelValues } from '@/core/label';
+import { readLabel, type LabelValues } from '@/core/label';
 import { Button, Row, T } from '@/ui/kit';
 import { space, useColors } from '@/ui/theme';
 
@@ -23,9 +23,8 @@ export function LabelScanner({ visible, onClose, onRead }: { visible: boolean; o
       uri = (await camera.current?.takePictureAsync({ quality: 0.8 }))?.uri;
       if (!uri) throw new Error('no photo');
       const text = await recognizeText(uri);
-      const rows = rowsFromLines(text.blocks.flatMap((b) => b.lines.map((l) => ({ text: l.text, left: l.frame.left, top: l.frame.top, bottom: l.frame.bottom }))));
+      const { values, rows } = readLabel(text.blocks.flatMap((b) => b.lines.map((l) => ({ text: l.text, left: l.frame.left, top: l.frame.top, bottom: l.frame.bottom }))));
       if (__DEV__) console.log(`[label scan]\n${rows.join('\n')}`); // paste this when a label reads wrong
-      const values = parseLabel(rows);
       if ([values.kcal, values.proteinG, values.fatG, values.carbG].every((v) => v === undefined)) {
         setState('failed');
         return;

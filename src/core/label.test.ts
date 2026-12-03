@@ -1,4 +1,4 @@
-import { parseLabel, rowsFromLines } from './label';
+import { energyAddsUp, parseLabel, readLabel, rowsFromLines } from './label';
 
 // Label rows as text recognition returns them once put back into rows. Typed from common
 // European/US label layouts; replace with real captures when they fail on a phone.
@@ -70,7 +70,7 @@ describe('parseLabel', () => {
   });
 
   it('returns no values when there is no nutrition table', () => {
-    expect(parseLabel(['Best before 12.2027', 'Store in a cool dry place'])).toEqual({ per: 'serving' });
+    expect(parseLabel(['Best before 12.2027', 'Store in a cool dry place'])).toEqual({ per: '100g' });
   });
 });
 
@@ -79,5 +79,69 @@ describe('rowsFromLines', () => {
     const line = (text: string, left: number, top: number) => ({ text, left, top, bottom: top + 20 });
     const lines = [line('Fat', 0, 100), line('Protein', 0, 130), line('10 g', 200, 103), line('8,2 g', 200, 128), line('Per 100 g', 200, 70)];
     expect(rowsFromLines(lines)).toEqual(['Per 100 g', 'Fat 10 g', 'Protein 8,2 g']);
+  });
+});
+
+// Real-world failure cases found in review: each one used to give a wrong number silently.
+describe('parseLabel on awkward labels', () => {
+  it.each([
+    [['Energie kJ 1046 kcal 250']],
+    [['Energie kJ (kcal) 1046 (250)']],
+    [['Energie kJ 1046', 'kcal 250']],
+    [['Energy (kJ) 1046']],
+    [['Énergie 1 046 kJ']],
+  ])('reads kcal when units come before numbers or kJ has a thousands space: %j', (rows) => {
+    expect(parseLabel(['per 100 g', ...rows]).kcal).toBeCloseTo(250, 0);
+  });
+
+  it('uses the serving column when it comes before the 100 g column', () => {
+    expect(parseLabel(['Typical values Per 30g serving Per 100g', 'Fat 3.0g 10g', 'Protein 2.5g 8.2g'])).toEqual({ per: 'serving', servingG: 30, fatG: 3, proteinG: 2.5 });
+  });
+
+  it('recognises "100 gram" and "1009" (g read as 9) as the per-100 g header', () => {
+    expect(parseLabel(['per 100 gram', 'Fat 10 g']).per).toBe('100g');
+    expect(parseLabel(['Per 1009 Per 30g serving', 'Fat 10 g'])).toEqual({ per: '100g', servingG: 30, fatG: 10 });
+  });
+
+  it('assumes per 100 g without a header unless the label is US-style', () => {
+    expect(parseLabel(['Fat 10 g']).per).toBe('100g');
+    expect(parseLabel(['Serving size 1 cup (240g)', 'Total Fat 8g']).per).toBe('serving');
+  });
+
+  it('fixes common OCR slips: O for 0, "2, 5", and g read as 9 on per-100 g labels', () => {
+    expect(parseLabel(['per 100 g', 'Fat 1Og', 'Protein O.5g', 'Vetten 2, 5 g', 'Carbohydrate 309'])).toEqual({ per: '100g', fatG: 10, proteinG: 0.5, carbG: 30 });
+  });
+
+  it('ignores nutrient words above the table and "Calories from Fat"', () => {
+    expect(parseLabel(['Low fat yoghurt 500 g', 'High Protein 25 g per pot', 'Per 100 g', 'Energy 250 kcal', 'Fat 0.2 g', 'Protein 10 g'])).toEqual({ per: '100g', kcal: 250, fatG: 0.2, proteinG: 10 });
+    expect(parseLabel(['Serving size 1 cup (228g)', 'Calories 250 Calories from Fat 110', 'Total Fat 12g 18%'])).toEqual({ per: 'serving', servingG: 228, kcal: 250, fatG: 12 });
+  });
+
+  it('skips a bracket after the nutrient word', () => {
+    expect(parseLabel(['per 100 g', 'Protein (N x 6.25) 80 g']).proteinG).toBe(80);
+  });
+
+  it('ignores the US daily-value footer and pack text when finding kcal and serving size', () => {
+    expect(parseLabel(['Serving size 1 cup (240g)', 'Calories', 'Calories: 2,000 2,500']).kcal).toBeUndefined();
+    expect(parseLabel(['Per 100 g', 'This 500g pack contains 4 portion sized servings', 'Fat 10 g']).servingG).toBeUndefined();
+    expect(parseLabel(['Per 100 g', 'Fat 10 g', '*1 portie = 30 g']).servingG).toBe(30);
+  });
+});
+
+describe('energyAddsUp', () => {
+  it('checks kcal against 4/9/4 (plus 2 per g of fibre) and is unknown when a value is missing', () => {
+    expect(energyAddsUp({ per: '100g', kcal: 250, proteinG: 8.2, fatG: 10, carbG: 30, fiberG: 3.5 })).toBe(true);
+    expect(energyAddsUp({ per: '100g', kcal: 1046, proteinG: 8.2, fatG: 10, carbG: 30 })).toBe(false);
+    expect(energyAddsUp({ per: '100g', kcal: 250, fatG: 10 })).toBeUndefined();
+  });
+});
+
+describe('readLabel', () => {
+  it('straightens a tilted photo so values stay on their own rows', () => {
+    const line = (text: string, left: number, top: number) => ({ text, left, top, bottom: top + 20 });
+    // value column sits 20 px higher than the words: about 4 degrees of tilt
+    const lines = [line('Per 100 g', 0, 50), line('Energy', 0, 100), line('Fat', 0, 130), line('Carbohydrate', 0, 160), line('Protein', 0, 190),
+      line('250 kcal', 300, 80), line('10 g', 300, 110), line('30 g', 300, 140), line('8,2 g', 300, 170)];
+    expect(readLabel(lines).values).toEqual({ per: '100g', kcal: 250, fatG: 10, carbG: 30, proteinG: 8.2 });
   });
 });

@@ -3,7 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 
 import { localToday } from '@/core/dates';
-import type { LabelValues } from '@/core/label';
+import { energyAddsUp, type LabelValues } from '@/core/label';
 import { MEALS, quickAdd, type Meal } from '@/db/repo';
 import { mealForNow } from '@/ui/format';
 import { Button, Card, Field, Row, Screen, Segmented, T } from '@/ui/kit';
@@ -58,7 +58,12 @@ export default function QuickAdd() {
           <Field label="Carbs g" value={v.carbs} onChangeText={set('carbs')} keyboardType="decimal-pad" />
         </Row>
         <Field label="kcal (leave empty to calculate)" value={v.kcal} onChangeText={set('kcal')} keyboardType="decimal-pad" placeholder={String(Math.round(fromMacros))} />
-        {label && <T v="caption" muted>Read from the label: check the numbers before adding.</T>}
+        {label && (
+          <T v="caption" muted>
+            Read from the label: check the numbers before adding.
+            {energyAddsUp(label.values) === false && ' kcal doesn’t match protein, fat and carbs, so one of them was probably misread.'}
+          </T>
+        )}
         <Segmented label="Meal" options={MEALS} value={meal} onChange={setMeal} />
       </Card>
       <T v="caption" muted>{Math.round(kcal)} kcal will be logged.</T>
