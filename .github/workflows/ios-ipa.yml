@@ -1,0 +1,29 @@
+# Unsigned iPhone build for sideloading (Sideloadly/AltStore sign it with a free Apple ID).
+# Run by pushing a tag like ios-0.1.0. macOS minutes count 10x on private repos, so this never runs on plain pushes.
+name: iOS ipa
+on:
+  push:
+    tags: ['ios-*']
+
+jobs:
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)" && xcodebuild -version
+      - run: npm ci
+      - run: npx expo prebuild -p ios --no-install && cd ios && pod install
+      - run: >
+          xcodebuild -workspace ios/OpenMacro.xcworkspace -scheme OpenMacro -configuration Release
+          -sdk iphoneos -destination generic/platform=iOS -derivedDataPath build CODE_SIGNING_ALLOWED=NO
+      - run: mkdir Payload && cp -R build/Build/Products/Release-iphoneos/OpenMacro.app Payload/ && zip -qr OpenMacro.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenMacro-ipa
+          path: OpenMacro.ipa
+          retention-days: 14

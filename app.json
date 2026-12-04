@@ -44,7 +44,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "OpenMacro uses the camera to read food barcodes. Images stay on your phone.",
+          "cameraPermission": "OpenMacro uses the camera to read food barcodes and nutrition labels. Images stay on your phone.",
           "microphonePermission": false,
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": true
