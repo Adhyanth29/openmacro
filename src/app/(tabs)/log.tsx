@@ -12,6 +12,9 @@ import { MacroBar } from '@/ui/charts';
 import { Button, Card, Divider, Row, Screen, T } from '@/ui/kit';
 import { space, useColors } from '@/ui/theme';
 
+const round1 = (n: number) => String(Math.round(n * 10) / 10);
+const quickAddParams = ({ nutrients: n }: LogEntry) => ({ kcal: round1(n.kcal), protein: round1(n.proteinG), fat: round1(n.fatG), carbs: round1(n.carbG) });
+
 export default function FoodLog() {
   const db = useSQLiteContext();
   const c = useColors();
@@ -26,6 +29,11 @@ export default function FoodLog() {
   const entries = data?.entries ?? [];
   const total = sumNutrients(entries.map((e) => e.nutrients));
   const add = (meal: Meal) => router.push({ pathname: '/add-food', params: { date, meal } });
+
+  const edit = (e: LogEntry) =>
+    e.foodId
+      ? router.push({ pathname: '/food/[id]', params: { id: e.foodId, entry: e.id, grams: e.grams, meal: e.meal, date } })
+      : router.push({ pathname: '/quick-add', params: { entry: e.id, meal: e.meal, date, ...quickAddParams(e) } });
 
   function confirmDelete(e: LogEntry) {
     Alert.alert('Remove entry?', e.name, [
@@ -76,9 +84,10 @@ export default function FoodLog() {
                 {i > 0 && <Divider />}
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityHint="Long press to remove"
+                  accessibilityHint="Tap to edit, long press to remove"
                   accessibilityActions={[{ name: 'remove', label: 'Remove' }]}
                   onAccessibilityAction={() => confirmDelete(e)}
+                  onPress={() => edit(e)}
                   onLongPress={() => confirmDelete(e)}
                   style={{ paddingVertical: space.sm }}>
                   <Row style={{ justifyContent: 'space-between' }}>

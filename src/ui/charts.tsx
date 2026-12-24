@@ -2,39 +2,64 @@ import { View } from 'react-native';
 import Svg, { Circle, Polyline } from 'react-native-svg';
 
 import { dayNumber } from '@/core/dates';
+import { macroShares, type Nutrients } from '@/core/food';
 import type { WeighIn } from '@/core/trend';
 import { Row, T } from './kit';
 import { radius, space, useColors } from './theme';
 
-/** Calories eaten against target as a ring, with the remaining number in the middle. */
-export function CalorieRing({ eaten, target, size = 168 }: { eaten: number; target: number; size?: number }) {
+/**
+ * Calories eaten against target as a ring, split by protein, fat and carbs, with the remaining number
+ * and each macro's share of the calories in the middle.
+ */
+export function CalorieRing({ eaten, target, size = 180 }: { eaten: Nutrients; target: number; size?: number }) {
   const c = useColors();
   const stroke = 14;
   const r = (size - stroke) / 2;
   const circ = 2 * Math.PI * r;
-  const frac = target > 0 ? Math.min(eaten / target, 1) : 0;
-  const left = Math.round(target - eaten);
+  const frac = target > 0 ? Math.min(eaten.kcal / target, 1) : 0;
+  const left = Math.round(target - eaten.kcal);
+  const s = macroShares(eaten);
+  const parts = [
+    { name: 'Protein', short: 'P', share: s.protein, color: c.protein },
+    { name: 'Fat', short: 'F', share: s.fat, color: c.fat },
+    { name: 'Carbs', short: 'C', share: s.carbs, color: c.carbs },
+  ];
+  const starts = parts.map((_, i) => parts.slice(0, i).reduce((a, p) => a + p.share, 0)); // fraction of the eaten arc before each part
+  const pct = (share: number) => `${Math.round(share * 100)}%`;
+  const hasMacros = s.protein + s.fat + s.carbs > 0;
   return (
     <View
       accessible
-      accessibilityLabel={`${Math.round(eaten)} of ${Math.round(target)} calories eaten, ${Math.abs(left)} ${left >= 0 ? 'remaining' : 'over'}`}
+      accessibilityLabel={
+        `${Math.round(eaten.kcal)} of ${Math.round(target)} calories eaten, ${Math.abs(left)} ${left >= 0 ? 'remaining' : 'over'}.` +
+        (hasMacros ? ` Calories from ${parts.map((p) => `${p.name.toLowerCase()} ${pct(p.share)}`).join(', ')}.` : '')
+      }
       style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={size} height={size} style={{ position: 'absolute' }}>
         <Circle cx={size / 2} cy={size / 2} r={r} stroke={c.track} strokeWidth={stroke} fill="none" />
-        <Circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          stroke={left < 0 ? c.danger : c.accent}
-          strokeWidth={stroke}
-          fill="none"
-          strokeDasharray={`${circ * frac} ${circ}`}
-          strokeLinecap="round"
-          transform={`rotate(-90 ${size / 2} ${size / 2})`}
-        />
+        {parts.map((p, i) => (
+          <Circle
+            key={p.name}
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            stroke={p.color}
+            strokeWidth={stroke}
+            fill="none"
+            strokeDasharray={`${circ * frac * p.share} ${circ}`}
+            transform={`rotate(${-90 + 360 * frac * starts[i]} ${size / 2} ${size / 2})`}
+          />
+        ))}
       </Svg>
       <T v="number">{Math.abs(left)}</T>
-      <T v="caption" muted>{left >= 0 ? 'kcal left' : 'kcal over'}</T>
+      <T v="caption" muted={left >= 0} color={left < 0 ? c.danger : undefined}>{left >= 0 ? 'kcal left' : 'kcal over'}</T>
+      {hasMacros && (
+        <Row style={{ gap: space.sm, marginTop: space.xs }}>
+          {parts.map((p) => (
+            <T key={p.name} v="caption" color={p.color} style={{ fontWeight: '700' }}>{p.short} {pct(p.share)}</T>
+          ))}
+        </Row>
+      )}
     </View>
   );
 }

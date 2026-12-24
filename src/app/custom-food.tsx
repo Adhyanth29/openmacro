@@ -3,13 +3,14 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 
 import { energyAddsUp, type LabelValues } from '@/core/label';
+import { ML } from '@/core/food';
 import { saveFood } from '@/db/repo';
 import { Button, Card, Field, Row, Screen, Segmented, T } from '@/ui/kit';
 import { LabelScanner } from '@/ui/label-scanner';
 
 const num = (s: string) => Number(s.replace(',', '.'));
 const text = (n: number | undefined) => (n === undefined ? '' : String(Math.round(n * 10) / 10));
-const PER = [{ value: 'serving' as const, label: 'Serving' }, { value: '100g' as const, label: '100 g' }];
+const PER = [{ value: 'serving' as const, label: 'Serving' }, { value: '100g' as const, label: '100 g' }, { value: '100ml' as const, label: '100 ml' }];
 
 export default function CustomFood() {
   const db = useSQLiteContext();
@@ -17,7 +18,7 @@ export default function CustomFood() {
   const [scanning, setScanning] = useState(params.scan === '1');
   const [missing, setMissing] = useState<string[] | null>(null);
   const [mismatch, setMismatch] = useState(false);
-  const [f, setF] = useState({ name: '', brand: '', barcode: params.barcode ?? '', servingName: '1 serving', grams: '', per: 'serving' as 'serving' | '100g', kcal: '', protein: '', fat: '', carbs: '', fiber: '' });
+  const [f, setF] = useState({ name: '', brand: '', barcode: params.barcode ?? '', servingName: '1 serving', grams: '', per: 'serving' as LabelValues['per'], kcal: '', protein: '', fat: '', carbs: '', fiber: '' });
   const set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
 
   const grams = num(f.grams);
@@ -29,12 +30,12 @@ export default function CustomFood() {
     setMismatch(energyAddsUp(v) === false);
     setMissing(Object.entries({ kcal: v.kcal, protein: v.proteinG, fat: v.fatG, carbs: v.carbG }).filter(([, n]) => n === undefined).map(([k]) => k));
     // Reset serving fields on every scan so a previous label's size isn't reused.
-    const serving = v.servingG ? { servingName: '1 serving', grams: text(v.servingG) } : v.per === '100g' ? { servingName: '100 g', grams: '100' } : { servingName: '1 serving', grams: '' };
+    const serving = v.servingG ? { servingName: '1 serving', grams: text(v.servingG) } : v.per !== 'serving' ? { servingName: v.per === '100ml' ? '100 ml' : '100 g', grams: '100' } : { servingName: '1 serving', grams: '' };
     setF({ ...f, ...serving, per: v.per, kcal: text(v.kcal), protein: text(v.proteinG), fat: text(v.fatG), carbs: text(v.carbG), fiber: text(v.fiberG) });
   }
 
   async function save() {
-    const per = (v: number) => (f.per === '100g' ? v : (v * 100) / grams);
+    const per = (v: number) => (f.per === 'serving' ? (v * 100) / grams : v);
     const fiber = f.fiber ? { fiberG: per(num(f.fiber)) } : {}; // only set by a label scan; the form has no fibre field
     const id = await saveFood(db, {
       source: 'custom',
@@ -43,7 +44,7 @@ export default function CustomFood() {
       name: f.name.trim(),
       brand: f.brand.trim() || undefined,
       per100g: { kcal: per(values[0]), proteinG: per(values[1]), fatG: per(values[2]), carbG: per(values[3]), ...fiber },
-      servings: [{ name: `${f.servingName.trim() || 'serving'} (${grams} g)`, grams }],
+      servings: [...(f.per === '100ml' ? [ML] : []), { name: `${f.servingName.trim() || 'serving'} (${grams} ${f.per === '100ml' ? 'ml' : 'g'})`, grams }],
     });
     router.replace({ pathname: '/food/[id]', params: { id, date: params.date, meal: params.meal } });
   }

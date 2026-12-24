@@ -32,6 +32,21 @@ describe('lookupBarcode', () => {
     expect(food).toMatchObject({ source: 'off', barcode: code, brand, per100g });
   });
 
+  it('offers ml for drinks', async () => {
+    const milk = { status: 1, product: { product_name: 'Halfvolle melk', quantity: '1 l', nutrition_data_per: '100ml', serving_size: '250 ml', serving_quantity: 250,
+      nutriments: { 'energy-kcal_100g': 46, proteins_100g: 3.5, fat_100g: 1.5, carbohydrates_100g: 4.7 } } };
+    const { fetch } = fakeFetch([['/product/123', milk]]);
+    expect((await lookupBarcode('123', { fetch }))?.servings).toEqual([{ name: 'ml', grams: 1 }, { name: '250 ml', grams: 250 }]);
+    const juice = { status: 1, product: { ...milk.product, nutrition_data_per: undefined, serving_size: undefined, quantity: '1,5 L' } };
+    const { fetch: f2 } = fakeFetch([['/product/456', juice]]);
+    expect((await lookupBarcode('456', { fetch: f2 }))?.servings).toEqual([{ name: 'ml', grams: 1 }, { name: '250 g', grams: 250 }]);
+  });
+
+  it('does not offer ml for solid foods', async () => {
+    const { fetch } = fakeFetch([['/product/8718907855914', fixture('off-8718907855914')]]);
+    expect((await lookupBarcode('8718907855914', { fetch }))?.servings.some((s) => s.name === 'ml')).toBe(false);
+  });
+
   it('keeps the labelled serving', async () => {
     const { fetch } = fakeFetch([['/product/8718907855914', fixture('off-8718907855914')]]);
     const food = await lookupBarcode('8718907855914', { fetch });

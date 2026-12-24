@@ -2,7 +2,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { coachingState, type CheckInRecord, type Profile } from '@/core/coaching';
 import { addDays, type ISODate } from '@/core/dates';
-import { nutrientsFor, type Food, type Nutrients } from '@/core/food';
+import { nutrientsFor, type Food, type Nutrients, type Serving } from '@/core/food';
 import type { WeighIn } from '@/core/trend';
 
 export type StoredFood = Food & { id: number };
@@ -45,16 +45,21 @@ const toFood = (r: FoodRow): StoredFood => ({
   servings: JSON.parse(r.servings),
 });
 
-/** Insert or refresh a food (keyed by source + source id) and return its local id. */
+/** Insert or refresh a food (keyed by source + source id) and return its local id. A refresh keeps servings the user added. */
 export async function saveFood(db: SQLiteDatabase, f: Food): Promise<number> {
   await db.runAsync(
     `INSERT INTO foods (source, source_id, barcode, name, brand, per100g, servings) VALUES (?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT (source, source_id) DO UPDATE SET barcode = excluded.barcode, name = excluded.name, brand = excluded.brand,
-       per100g = excluded.per100g, servings = excluded.servings`,
+       per100g = excluded.per100g`,
     f.source, f.sourceId, f.barcode ?? null, f.name, f.brand ?? null, JSON.stringify(f.per100g), JSON.stringify(f.servings),
   );
   const row = await db.getFirstAsync<{ id: number }>('SELECT id FROM foods WHERE source = ? AND source_id = ?', f.source, f.sourceId);
   return row!.id;
+}
+
+/** Add a serving the user defined (e.g. "egg" = 50 g) to a food. */
+export async function addServing(db: SQLiteDatabase, food: StoredFood, serving: Serving) {
+  await db.runAsync('UPDATE foods SET servings = ? WHERE id = ?', JSON.stringify([...food.servings, serving]), food.id);
 }
 
 export async function getFood(db: SQLiteDatabase, id: number) {
@@ -105,6 +110,11 @@ export async function quickAdd(db: SQLiteDatabase, input: { date: ISODate; meal:
     'INSERT INTO log_entries (date, meal, created_at, food_id, name, grams, nutrients) VALUES (?, ?, ?, NULL, ?, 0, ?)',
     input.date, input.meal, Date.now(), 'Quick add', JSON.stringify(input.nutrients),
   );
+}
+
+/** Change an entry's meal, amount and nutrient snapshot (editing a logged food or quick add). */
+export async function updateEntry(db: SQLiteDatabase, id: number, input: { meal: Meal; grams: number; nutrients: Nutrients }) {
+  await db.runAsync('UPDATE log_entries SET meal = ?, grams = ?, nutrients = ? WHERE id = ?', input.meal, input.grams, JSON.stringify(input.nutrients), id);
 }
 
 export const deleteEntry = (db: SQLiteDatabase, id: number) => db.runAsync('DELETE FROM log_entries WHERE id = ?', id);

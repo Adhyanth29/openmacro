@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 import { localToday } from '@/core/dates';
 import { energyAddsUp, type LabelValues } from '@/core/label';
-import { MEALS, quickAdd, type Meal } from '@/db/repo';
+import { MEALS, quickAdd, updateEntry, type Meal } from '@/db/repo';
 import { mealForNow } from '@/ui/format';
 import { Button, Card, Field, Row, Screen, Segmented, T } from '@/ui/kit';
 import { LabelScanner } from '@/ui/label-scanner';
@@ -14,9 +14,10 @@ const text = (n: number | undefined) => (n === undefined ? '' : String(Math.roun
 
 export default function QuickAdd() {
   const db = useSQLiteContext();
-  const params = useLocalSearchParams<{ date?: string; meal?: Meal }>();
+  // `entry` + its numbers: editing a logged quick add.
+  const params = useLocalSearchParams<{ date?: string; meal?: Meal; entry?: string; kcal?: string; protein?: string; fat?: string; carbs?: string }>();
   const [meal, setMeal] = useState<Meal>(params.meal ?? mealForNow());
-  const [v, setV] = useState({ kcal: '', protein: '', fat: '', carbs: '' });
+  const [v, setV] = useState({ kcal: params.kcal ?? '', protein: params.protein ?? '', fat: params.fat ?? '', carbs: params.carbs ?? '' });
   const set = (k: keyof typeof v) => (s: string) => setV({ ...v, [k]: s });
   const [scanning, setScanning] = useState(false);
   const [label, setLabel] = useState<{ values: LabelValues; base?: number; grams: string } | null>(null);
@@ -26,15 +27,21 @@ export default function QuickAdd() {
 
   /** Label values are per 100 g or per serving (base grams); scale them to the amount eaten. */
   function fill(values: LabelValues, grams: string) {
-    const base = values.per === '100g' ? 100 : values.servingG;
+    const base = values.per === 'serving' ? values.servingG : 100;
     const scale = (n: number | undefined) => text(n === undefined ? undefined : base ? (n * num(grams)) / base : n);
     setLabel({ values, base, grams });
     setV({ kcal: scale(values.kcal), protein: scale(values.proteinG), fat: scale(values.fatG), carbs: scale(values.carbG) });
   }
 
   async function save() {
-    await quickAdd(db, { date: params.date ?? localToday(), meal, nutrients: { kcal, proteinG: num(v.protein), fatG: num(v.fat), carbG: num(v.carbs) } });
-    router.dismissAll();
+    const nutrients = { kcal, proteinG: num(v.protein), fatG: num(v.fat), carbG: num(v.carbs) };
+    if (params.entry) {
+      await updateEntry(db, Number(params.entry), { meal, grams: 0, nutrients });
+      router.back();
+    } else {
+      await quickAdd(db, { date: params.date ?? localToday(), meal, nutrients });
+      router.dismissAll();
+    }
   }
 
   return (
@@ -50,10 +57,10 @@ export default function QuickAdd() {
       <Button label="Scan nutrition label" kind="secondary" onPress={() => setScanning(true)} />
       <Card>
         {label?.base ? (
-          <Field label="Amount eaten (g)" value={label.grams} onChangeText={(g) => fill(label.values, g)} keyboardType="decimal-pad" />
+          <Field label={`Amount eaten (${label.values.per === '100ml' ? 'ml' : 'g'})`} value={label.grams} onChangeText={(g) => fill(label.values, g)} keyboardType="decimal-pad" />
         ) : null}
         <Row>
-          <Field label="Protein g" value={v.protein} onChangeText={set('protein')} keyboardType="decimal-pad" autoFocus />
+          <Field label="Protein g" value={v.protein} onChangeText={set('protein')} keyboardType="decimal-pad" autoFocus={!params.entry} />
           <Field label="Fat g" value={v.fat} onChangeText={set('fat')} keyboardType="decimal-pad" />
           <Field label="Carbs g" value={v.carbs} onChangeText={set('carbs')} keyboardType="decimal-pad" />
         </Row>
@@ -67,7 +74,7 @@ export default function QuickAdd() {
         <Segmented label="Meal" options={MEALS} value={meal} onChange={setMeal} />
       </Card>
       <T v="caption" muted>{Math.round(kcal)} kcal will be logged.</T>
-      <Button label="Add" onPress={save} disabled={kcal <= 0} />
+      <Button label={params.entry ? 'Save changes' : 'Add'} onPress={save} disabled={kcal <= 0} />
     </Screen>
   );
 }

@@ -1,5 +1,7 @@
 export type Nutrients = { kcal: number; proteinG: number; fatG: number; carbG: number; fiberG?: number };
 export type Serving = { name: string; grams: number };
+/** Drinks carry this serving so they can be logged in ml. shortcut: 1 ml = 1 g, off for oils and syrups; store density if that matters. */
+export const ML: Serving = { name: 'ml', grams: 1 };
 export type FoodSource = 'off' | 'usda' | 'custom';
 
 /** A food: nutrients per 100 g plus named servings (see GLOSSARY.md). */
@@ -23,6 +25,13 @@ export function nutrientsFor(per100g: Nutrients, grams: number): Nutrients {
     carbG: per100g.carbG * f,
     ...(per100g.fiberG !== undefined && { fiberG: per100g.fiberG * f }),
   };
+}
+
+/** Share of calories from each macro (4/9/4 kcal per g), as fractions that add up to 1; all 0 when nothing is eaten. */
+export function macroShares(n: Nutrients) {
+  const [p, f, c] = [4 * n.proteinG, 9 * n.fatG, 4 * n.carbG];
+  const total = p + f + c || 1;
+  return { protein: p / total, fat: f / total, carbs: c / total };
 }
 
 export function sumNutrients(items: Nutrients[]): Nutrients {

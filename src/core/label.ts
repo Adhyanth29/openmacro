@@ -1,7 +1,7 @@
 /** Reads nutrition-label values out of text recognition output. Pure: no camera, no OCR library. */
 export type LabelLine = { text: string; left: number; top: number; bottom: number };
 export type LabelValues = {
-  per: '100g' | 'serving';
+  per: '100g' | '100ml' | 'serving'; // 100ml: a drink; ml counts as g
   kcal?: number;
   proteinG?: number;
   fatG?: number;
@@ -119,7 +119,7 @@ export function parseLabel(rawRows: string[]): LabelValues {
   const header = rows.findIndex((r) => HUNDRED.test(r));
   const servingAt = header >= 0 ? rows[header].search(SERVING) : -1;
   const servingFirst = servingAt >= 0 && servingAt < rows[header].search(HUNDRED); // "Per 30g serving | Per 100g"
-  const per = header >= 0 ? (servingFirst ? 'serving' : '100g') : rows.some((r) => US_LABEL.test(r)) ? 'serving' : '100g';
+  const per = header >= 0 ? (servingFirst ? 'serving' : rows[header].match(HUNDRED)![1] === 'ml' ? '100ml' : '100g') : rows.some((r) => US_LABEL.test(r)) ? 'serving' : '100g';
   const result: LabelValues = { per };
 
   // The table starts at the energy or "per 100 g" row; words above it ("Low fat yoghurt") are product text.
@@ -128,7 +128,7 @@ export function parseLabel(rawRows: string[]): LabelValues {
   if (kcal !== undefined) result.kcal = kcal;
   for (const [key, keyword] of Object.entries(NUTRIENTS) as [keyof typeof NUTRIENTS, RegExp][]) {
     let v = find(rows, tableStart, keyword, (rest) => firstAmount(rest.replace(/^\s*\([^)]*\)/, '')), SUB_ROW); // "Protein (N x 6.25)"
-    if (v !== undefined && per === '100g' && v > 100 && Number.isInteger(v) && v % 10 === 9) v = (v - 9) / 10; // "309": 30 g read as 309
+    if (v !== undefined && per !== 'serving' && v > 100 && Number.isInteger(v) && v % 10 === 9) v = (v - 9) / 10; // "309": 30 g read as 309
     if (v !== undefined) result[key] = v;
   }
   for (const row of rows.filter((r, i) => i === header || SERVING_SIZE.test(r))) {

@@ -34,7 +34,7 @@ export default function Dashboard() {
   return (
     <Screen>
       <Card style={{ alignItems: 'center' }}>
-        <CalorieRing eaten={eaten.kcal} target={s.target.kcal} />
+        <CalorieRing eaten={eaten} target={s.target.kcal} />
         <Row style={{ gap: 16, alignSelf: 'stretch' }}>
           <MacroBar label="Protein" value={eaten.proteinG} target={s.target.proteinG} color={c.protein} />
           <MacroBar label="Fat" value={eaten.fatG} target={s.target.fatG} color={c.fat} />

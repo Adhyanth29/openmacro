@@ -103,6 +103,11 @@ describe('parseLabel on awkward labels', () => {
     expect(parseLabel(['Per 1009 Per 30g serving', 'Fat 10 g'])).toEqual({ per: '100g', servingG: 30, fatG: 10 });
   });
 
+  it('marks drinks labelled per 100 ml', () => {
+    expect(parseLabel(['Nutrition per 100 ml', 'Energy 180 kJ / 43 kcal', 'Carbohydrate 10.6 g', 'Protein 0 g'])).toEqual({ per: '100ml', kcal: 43, carbG: 10.6, proteinG: 0 });
+    expect(parseLabel(['Per 100ml Per 250ml serving', 'Fat 1.5g 3.8g']).per).toBe('100ml');
+  });
+
   it('assumes per 100 g without a header unless the label is US-style', () => {
     expect(parseLabel(['Fat 10 g']).per).toBe('100g');
     expect(parseLabel(['Serving size 1 cup (240g)', 'Total Fat 8g']).per).toBe('serving');

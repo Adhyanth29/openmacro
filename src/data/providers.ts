@@ -1,10 +1,10 @@
-import type { Food, Nutrients, Serving } from '@/core/food';
+import { ML, type Food, type Nutrients, type Serving } from '@/core/food';
 
 /** Providers: Open Food Facts first, then USDA FoodData Central (see docs/adr/0001). */
 export type ProviderDeps = { fetch?: typeof fetch; usdaKey?: string };
 
 const OFF = 'https://world.openfoodfacts.org';
-const OFF_FIELDS = 'code,product_name,brands,nutriments,serving_size,serving_quantity';
+const OFF_FIELDS = 'code,product_name,brands,nutriments,serving_size,serving_quantity,quantity,nutrition_data_per';
 // Open Food Facts asks apps to identify themselves; browsers drop this header, which is fine.
 const OFF_HEADERS = { 'User-Agent': 'OpenMacro/0.1 (open-source nutrition tracker)' };
 const USDA = 'https://api.nal.usda.gov/fdc/v1/foods/search';
@@ -62,6 +62,7 @@ function offToFood(p: any): Food | null {
   if (!per100g || !p.product_name) return null;
   const grams = num(Number(p.serving_quantity));
   const servings: Serving[] = grams && grams > 0 ? [{ name: p.serving_size || `${grams} g`, grams }] : [];
+  const drink = p.nutrition_data_per === '100ml' || /\d\s*(ml|cl|l)\b/i.test(`${p.serving_size} ${p.quantity}`);
   return {
     source: 'off',
     sourceId: String(p.code),
@@ -69,7 +70,7 @@ function offToFood(p: any): Food | null {
     name: p.product_name,
     brand: p.brands?.split(',')[0]?.trim() || undefined,
     per100g,
-    servings,
+    servings: drink ? [ML, ...servings] : servings,
   };
 }
 
@@ -90,7 +91,7 @@ function usdaToFood(f: any): Food | null {
     name: titleCase(f.description ?? ''),
     brand: f.brandName || f.brandOwner || undefined,
     per100g,
-    servings: grams ? [{ name: f.householdServingFullText || `${grams} g`, grams }] : [],
+    servings: [...(unit.startsWith('ml') ? [ML] : []), ...(grams ? [{ name: f.householdServingFullText || `${grams} g`, grams }] : [])],
   };
 }
 

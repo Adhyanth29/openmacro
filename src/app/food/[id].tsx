@@ -3,35 +3,55 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 
 import { localToday } from '@/core/dates';
-import { nutrientsFor, type Serving } from '@/core/food';
-import { getFood, logFood, MEALS, type Meal } from '@/db/repo';
+import { ML, nutrientsFor, type Serving } from '@/core/food';
+import { addServing, getFood, logFood, MEALS, updateEntry, type Meal } from '@/db/repo';
 import { useFocusLoad } from '@/hooks/use-focus-load';
 import { mealForNow } from '@/ui/format';
 import { Button, Card, Field, Row, Screen, Segmented, T } from '@/ui/kit';
 import { useColors } from '@/ui/theme';
 
 const GRAM: Serving = { name: 'g', grams: 1 };
+const num = (s: string) => Number(s.replace(',', '.')) || 0;
 
+/** Log a food, or edit a logged entry of it (`entry` + `grams` params). Amounts are free grams (ml for drinks) unless a serving is picked. */
 export default function FoodDetail() {
   const db = useSQLiteContext();
   const c = useColors();
-  const params = useLocalSearchParams<{ id: string; date?: string; meal?: Meal }>();
-  const { data: food } = useFocusLoad(useCallback(() => getFood(db, Number(params.id)), [db, params.id]));
+  const params = useLocalSearchParams<{ id: string; date?: string; meal?: Meal; entry?: string; grams?: string }>();
+  const { data: food, reload } = useFocusLoad(useCallback(() => getFood(db, Number(params.id)), [db, params.id]));
   const [meal, setMeal] = useState<Meal>(params.meal ?? mealForNow());
-  const [servingIdx, setServingIdx] = useState(0);
-  const [amount, setAmount] = useState('1');
+  const [unitIdx, setUnitIdx] = useState(0);
+  const [amount, setAmount] = useState(params.grams ? String(Math.round(num(params.grams))) : '100');
+  const [newServing, setNewServing] = useState<{ name: string; grams: string } | null>(null);
 
   if (food === undefined) return <Screen><T muted>Loading…</T></Screen>;
   if (food === null) return <Screen><T>This food no longer exists.</T></Screen>;
 
-  const servings = [...food.servings, { name: '100 g', grams: 100 }, GRAM];
-  const serving = servings[Math.min(servingIdx, servings.length - 1)];
-  const grams = (Number(amount.replace(',', '.')) || 0) * serving.grams;
+  const drink = food.servings.some((s) => s.name === ML.name);
+  const units = [...(drink ? [ML] : []), GRAM, ...food.servings.filter((s) => s.name !== ML.name)];
+  const unit = units[Math.min(unitIdx, units.length - 1)];
+  const free = unit === GRAM || unit.name === ML.name;
+  const grams = num(amount) * unit.grams;
   const n = nutrientsFor(food.per100g, grams);
+  const pick = (i: number) => {
+    setUnitIdx(i);
+    setAmount(units[i].grams === 1 ? String(Math.round(grams) || 100) : '1');
+  };
 
-  async function add() {
-    await logFood(db, { date: params.date ?? localToday(), meal, food: food!, grams });
-    router.dismissAll();
+  async function save() {
+    if (params.entry) await updateEntry(db, Number(params.entry), { meal, grams, nutrients: n });
+    else await logFood(db, { date: params.date ?? localToday(), meal, food: food!, grams });
+    if (params.entry) router.back();
+    else router.dismissAll();
+  }
+
+  async function saveServing() {
+    const g = num(newServing!.grams);
+    await addServing(db, food!, { name: `${newServing!.name.trim()} (${g} g)`, grams: g });
+    setNewServing(null);
+    reload();
+    setUnitIdx(units.length); // the new serving is appended last; shows once the reload lands
+    setAmount('1');
   }
 
   return (
@@ -42,7 +62,7 @@ export default function FoodDetail() {
       <Card>
         <Row style={{ justifyContent: 'space-between' }} >
           <T v="number">{Math.round(n.kcal)} kcal</T>
-          <T v="caption" muted>{Math.round(grams)} g</T>
+          <T v="caption" muted>{Math.round(grams)} {drink ? 'ml' : 'g'}</T>
         </Row>
         <Row style={{ gap: 16 }}>
           <T v="label" color={c.protein}>P {n.proteinG.toFixed(1)} g</T>
@@ -52,20 +72,33 @@ export default function FoodDetail() {
       </Card>
 
       <Card>
-        <Field label={serving === GRAM ? 'Grams' : 'Number of servings'} keyboardType="decimal-pad" value={amount} onChangeText={setAmount} selectTextOnFocus />
-        <Segmented
-          label="Serving"
-          options={servings.map((s, i) => ({ value: i, label: s.name }))}
-          value={servingIdx}
-          onChange={(i) => {
-            setServingIdx(i);
-            setAmount(servings[i] === GRAM ? String(Math.round(grams) || 100) : '1');
-          }}
+        <Field
+          label={unit === GRAM ? 'Grams' : free ? 'Millilitres' : 'Number of servings'}
+          keyboardType="decimal-pad"
+          value={amount}
+          onChangeText={setAmount}
+          selectTextOnFocus
+          autoFocus={!params.entry}
         />
+        <Segmented label="Unit" options={units.map((s, i) => ({ value: i, label: s.name }))} value={Math.min(unitIdx, units.length - 1)} onChange={pick} />
+        {newServing ? (
+          <>
+            <Row>
+              <Field label="Serving name" placeholder="egg, slice, bar" value={newServing.name} onChangeText={(name) => setNewServing({ ...newServing, name })} autoFocus />
+              <Field label="Grams each" placeholder="50" keyboardType="decimal-pad" value={newServing.grams} onChangeText={(g) => setNewServing({ ...newServing, grams: g })} />
+            </Row>
+            <Row>
+              <Button label="Save serving" onPress={saveServing} disabled={!newServing.name.trim() || num(newServing.grams) <= 0} />
+              <Button label="Cancel" kind="secondary" onPress={() => setNewServing(null)} />
+            </Row>
+          </>
+        ) : (
+          <Button label="Add a serving (egg, slice, bar…)" kind="secondary" onPress={() => setNewServing({ name: '', grams: '' })} />
+        )}
         <Segmented label="Meal" options={MEALS} value={meal} onChange={setMeal} />
       </Card>
 
-      <Button label="Add to log" onPress={add} disabled={grams <= 0} />
+      <Button label={params.entry ? 'Save changes' : 'Add to log'} onPress={save} disabled={grams <= 0} />
       {food.source === 'off' && <T v="caption" muted>Data: Open Food Facts (ODbL), crowd-sourced; check against the label.</T>}
       {food.source === 'usda' && <T v="caption" muted>Data: USDA FoodData Central.</T>}
     </Screen>
