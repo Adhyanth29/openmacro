@@ -1,9 +1,12 @@
+import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { Linking, Platform } from 'react-native';
 
 import { addDays, localToday } from '@/core/dates';
 import { sumNutrients } from '@/core/food';
+import { checkForUpdate, type Update } from '@/data/updates';
 import { entriesFor, loadCoaching } from '@/db/repo';
 import { useFocusLoad } from '@/hooks/use-focus-load';
 import { CalorieRing, MacroBar } from '@/ui/charts';
@@ -19,6 +22,11 @@ export default function Dashboard() {
     const [coaching, entries] = await Promise.all([loadCoaching(db, today), entriesFor(db, today)]);
     return { today, coaching, eaten: sumNutrients(entries.map((e) => e.nutrients)) };
   }, [db]));
+  const [update, setUpdate] = useState<Update | null>(null);
+  useEffect(() => {
+    // Android installs come from GitHub releases, with no store to announce updates. Checked on launch, at most once a day.
+    if (Platform.OS === 'android') checkForUpdate(db, Constants.expoConfig?.version ?? '0').then(setUpdate, () => {});
+  }, [db]);
 
   if (error) return <Screen><T>Could not load your data: {error.message}</T></Screen>;
   if (!data) return <Screen><T muted>Loading…</T></Screen>;
@@ -33,6 +41,13 @@ export default function Dashboard() {
 
   return (
     <Screen>
+      {update && (
+        <Card>
+          <T v="label">OpenMacro {update.version} is available</T>
+          <T v="caption" muted>Download the APK from the release page and open it to update. Your data is kept.</T>
+          <Button label="Get the update" onPress={() => Linking.openURL(update.url)} />
+        </Card>
+      )}
       <Card style={{ alignItems: 'center' }}>
         <CalorieRing eaten={eaten} target={s.target.kcal} />
         <Row style={{ gap: 16, alignSelf: 'stretch' }}>

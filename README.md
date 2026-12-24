@@ -11,7 +11,7 @@ It is a clean-room project. The algorithms are written from public descriptions 
 - **Weight trend:** an exponential moving average of daily weigh-ins.
 - **Expenditure:** a 42-day regression of weight change against intake on complete days, blended with a Mifflin-St Jeor prior ([ADR 0002](docs/adr/0002-stateless-expenditure.md)).
 - **Weekly check-in:** target = expenditure + goal rate; it moves at most 150 kcal per week and never goes below 1200 kcal (women) or 1500 kcal (men).
-- **Private by default:** all data lives in SQLite on the phone. Export and import go through a JSON backup file.
+- **Private by default:** all data lives in SQLite on the phone. Export and import go through a JSON backup file. On Android the app asks GitHub once a day whether a newer release exists; nothing about you is sent.
 
 Terms are defined in [`GLOSSARY.md`](GLOSSARY.md).
 
