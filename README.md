@@ -7,6 +7,7 @@ It is a clean-room project. The algorithms are written from public descriptions 
 ## Features
 
 - **Logging:** search, barcode scan, recent and frequent foods (2 taps to re-log), quick add, custom foods, copy previous day.
+- **Fruit and vegetables:** 1,100+ generic items from USDA SR Legacy ship with the app and work offline.
 - **Barcode lookup:** this phone's cache, then [Open Food Facts](https://world.openfoodfacts.org), then [USDA FoodData Central](https://fdc.nal.usda.gov). Store brands (Albert Heijn, Jumbo, Tesco, Walmart Great Value, Kroger, …) are found when they are in those databases. Store websites are never scraped ([ADR 0001](docs/adr/0001-no-store-scraping.md)).
 - **Weight trend:** an exponential moving average of daily weigh-ins.
 - **Expenditure:** a 42-day regression of weight change against intake on complete days, blended with a Mifflin-St Jeor prior ([ADR 0002](docs/adr/0002-stateless-expenditure.md)).

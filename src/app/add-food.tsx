@@ -6,6 +6,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { localToday } from '@/core/dates';
 import type { Food } from '@/core/food';
 import { searchAll } from '@/data/catalog';
+import { searchProduce } from '@/data/produce';
 import { logFood, MEALS, recentFoods, saveFood, type Meal, type StoredFood } from '@/db/repo';
 import { useFocusLoad } from '@/hooks/use-focus-load';
 import { FoodRow } from '@/ui/food-row';
@@ -24,6 +25,10 @@ export default function AddFood() {
   const active = q.length >= 2;
   const results = active && found?.q === q ? found : null;
   const searching = active && !results;
+  // Built-in fruit and veg shows at once, above whatever the databases add later.
+  const matches = [...(active ? searchProduce(q) : []), ...(results?.local ?? []), ...(results?.remote ?? [])].filter(
+    (f, i, all) => all.findIndex((o) => o.source === f.source && o.sourceId === f.sourceId) === i,
+  );
   const { data: recents } = useFocusLoad(useCallback(() => recentFoods(db, list), [db, list]));
 
   useEffect(() => {
@@ -67,16 +72,16 @@ export default function AddFood() {
 
       {results || searching ? (
         <Card>
-          {searching && <ActivityIndicator accessibilityLabel="Searching" />}
-          {results && results.local.length + results.remote.length === 0 && !searching && (
+          {results && matches.length === 0 && (
             <T muted>No matches. Try fewer words, scan the barcode, or create the food.</T>
           )}
-          {[...(results?.local ?? []), ...(results?.remote ?? [])].map((f, i) => (
+          {matches.map((f, i) => (
             <View key={`${f.source}:${f.sourceId}`}>
               {i > 0 && <Divider />}
               <FoodRow food={f} onPress={() => open(f)} />
             </View>
           ))}
+          {searching && <ActivityIndicator accessibilityLabel="Searching" />}
         </Card>
       ) : (
         <Card>
