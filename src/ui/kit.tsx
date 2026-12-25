@@ -1,6 +1,8 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { useState, type ComponentProps, type ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { radius, space, type, useColors } from './theme';
@@ -10,9 +12,10 @@ export function Screen({ children, scroll = true }: { children: ReactNode; scrol
   const insets = useSafeAreaInsets();
   const style = { padding: space.lg, gap: space.md, paddingBottom: space.xxl + insets.bottom };
   return scroll ? (
-    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={style} keyboardShouldPersistTaps="handled">
+    // Android no longer resizes the window for the keyboard, so this scrolls the focused field above it.
+    <KeyboardAwareScrollView bottomOffset={space.xl} style={{ backgroundColor: c.bg }} contentContainerStyle={style} keyboardShouldPersistTaps="handled">
       {children}
-    </ScrollView>
+    </KeyboardAwareScrollView>
   ) : (
     <View style={[{ flex: 1, backgroundColor: c.bg }, style]}>{children}</View>
   );
@@ -34,7 +37,7 @@ export function T({ v = 'body', muted, color, style, children, ...rest }: { v?: 
 }
 
 /** A button. If `onPress` returns a promise, the button stays disabled until it settles, so a double tap can't log twice. */
-export function Button({ label, onPress, kind = 'primary', disabled: disabledProp, accessibilityHint }: { label: string; onPress: () => unknown; kind?: 'primary' | 'secondary' | 'danger'; disabled?: boolean; accessibilityHint?: string }) {
+export function Button({ label, icon, onPress, kind = 'primary', disabled: disabledProp, accessibilityHint }: { label: string; icon?: ComponentProps<typeof Ionicons>['name']; onPress: () => unknown; kind?: 'primary' | 'secondary' | 'danger'; disabled?: boolean; accessibilityHint?: string }) {
   const c = useColors();
   const [busy, setBusy] = useState(false);
   const disabled = disabledProp || busy;
@@ -55,6 +58,7 @@ export function Button({ label, onPress, kind = 'primary', disabled: disabledPro
       disabled={disabled}
       onPress={press}
       style={({ pressed }) => [styles.button, { backgroundColor: bg, borderColor: kind === 'primary' ? bg : c.field, opacity: disabled ? 0.4 : pressed ? 0.7 : 1 }]}>
+      {icon && <Ionicons name={icon} size={22} color={fg} />}
       <Text style={[type.label, { color: fg }]}>{label}</Text>
     </Pressable>
   );
@@ -118,7 +122,7 @@ export function Divider() {
 
 const styles = StyleSheet.create({
   card: { borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, padding: space.lg, gap: space.sm },
-  button: { minHeight: 44, borderRadius: radius.sm, borderWidth: 1, paddingHorizontal: space.lg, alignItems: 'center', justifyContent: 'center' },
+  button: { flexDirection: 'row', gap: space.sm, minHeight: 44, borderRadius: radius.sm, borderWidth: 1, paddingHorizontal: space.lg, alignItems: 'center', justifyContent: 'center' },
   input: { minHeight: 44, borderWidth: 1, borderRadius: radius.sm, paddingHorizontal: space.md },
   segmented: { flexDirection: 'row', borderWidth: 1, borderRadius: radius.sm, padding: 2, gap: 2 },
   segment: { flex: 1, minHeight: 44, borderRadius: radius.sm - 2, justifyContent: 'center', paddingHorizontal: space.xs },

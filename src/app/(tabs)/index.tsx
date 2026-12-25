@@ -59,7 +59,7 @@ export default function Dashboard() {
 
       <Row>
         <Button label="Log food" onPress={() => go('/add-food')} />
-        <Button label="Scan" kind="secondary" onPress={() => go('/scan')} />
+        <Button label="Scan" icon="barcode-outline" kind="secondary" onPress={() => go('/scan')} />
         <Button label="Weigh in" kind="secondary" onPress={() => router.push('/weight')} />
       </Row>
 

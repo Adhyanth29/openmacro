@@ -22,7 +22,7 @@ export default function FoodDetail() {
   const [meal, setMeal] = useState<Meal>(params.meal ?? mealForNow());
   const [unitIdx, setUnitIdx] = useState(0);
   const [amount, setAmount] = useState(params.grams ? String(Math.round(num(params.grams))) : '100');
-  const [newServing, setNewServing] = useState<{ name: string; grams: string } | null>(null);
+  const [addingServing, setAddingServing] = useState(false);
 
   if (food === undefined) return <Screen><T muted>Loading…</T></Screen>;
   if (food === null) return <Screen><T>This food no longer exists.</T></Screen>;
@@ -45,10 +45,9 @@ export default function FoodDetail() {
     else router.dismissAll();
   }
 
-  async function saveServing() {
-    const g = num(newServing!.grams);
-    await addServing(db, food!, { name: `${newServing!.name.trim()} (${g} g)`, grams: g });
-    setNewServing(null);
+  async function saveServing(serving: Serving) {
+    await addServing(db, food!, serving);
+    setAddingServing(false);
     reload();
     setUnitIdx(units.length); // the new serving is appended last; shows once the reload lands
     setAmount('1');
@@ -81,19 +80,10 @@ export default function FoodDetail() {
           autoFocus={!params.entry}
         />
         <Segmented label="Unit" options={units.map((s, i) => ({ value: i, label: s.name }))} value={Math.min(unitIdx, units.length - 1)} onChange={pick} />
-        {newServing ? (
-          <>
-            <Row>
-              <Field label="Serving name" placeholder="egg, slice, bar" value={newServing.name} onChangeText={(name) => setNewServing({ ...newServing, name })} autoFocus />
-              <Field label="Grams each" placeholder="50" keyboardType="decimal-pad" value={newServing.grams} onChangeText={(g) => setNewServing({ ...newServing, grams: g })} />
-            </Row>
-            <Row>
-              <Button label="Save serving" onPress={saveServing} disabled={!newServing.name.trim() || num(newServing.grams) <= 0} />
-              <Button label="Cancel" kind="secondary" onPress={() => setNewServing(null)} />
-            </Row>
-          </>
+        {addingServing ? (
+          <ServingForm onSave={saveServing} onCancel={() => setAddingServing(false)} />
         ) : (
-          <Button label="Add a serving (egg, slice, bar…)" kind="secondary" onPress={() => setNewServing({ name: '', grams: '' })} />
+          <Button label="Add a serving (egg, slice, bar…)" kind="secondary" onPress={() => setAddingServing(true)} />
         )}
         <Segmented label="Meal" options={MEALS} value={meal} onChange={setMeal} />
       </Card>
@@ -102,5 +92,23 @@ export default function FoodDetail() {
       {food.source === 'off' && <T v="caption" muted>Data: Open Food Facts (ODbL), crowd-sourced; check against the label.</T>}
       {food.source === 'usda' && <T v="caption" muted>Data: USDA FoodData Central.</T>}
     </Screen>
+  );
+}
+
+function ServingForm({ onSave, onCancel }: { onSave: (s: Serving) => Promise<void>; onCancel: () => void }) {
+  const [name, setName] = useState('');
+  const [grams, setGrams] = useState('');
+  const g = num(grams);
+  return (
+    <>
+      <Row>
+        <Field label="Serving name" placeholder="egg, slice, bar" value={name} onChangeText={setName} autoFocus />
+        <Field label="Grams each" placeholder="50" keyboardType="decimal-pad" value={grams} onChangeText={setGrams} />
+      </Row>
+      <Row>
+        <Button label="Save serving" onPress={() => onSave({ name: `${name.trim()} (${g} g)`, grams: g })} disabled={!name.trim() || g <= 0} />
+        <Button label="Cancel" kind="secondary" onPress={onCancel} />
+      </Row>
+    </>
   );
 }

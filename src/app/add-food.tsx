@@ -58,8 +58,8 @@ export default function AddFood() {
       <Row>
         <Field label="Search foods" placeholder="e.g. greek yogurt, AH pindakaas" value={query} onChangeText={setQuery} autoFocus returnKeyType="search" />
       </Row>
+      <Button label="Scan barcode" icon="barcode-outline" onPress={() => router.push({ pathname: '/scan', params: ctx })} />
       <Row>
-        <Button label="Scan barcode" onPress={() => router.push({ pathname: '/scan', params: ctx })} />
         <Button label="Quick add" kind="secondary" onPress={() => router.push({ pathname: '/quick-add', params: ctx })} />
         <Button label="New food" kind="secondary" onPress={() => router.push({ pathname: '/custom-food', params: ctx })} />
       </Row>

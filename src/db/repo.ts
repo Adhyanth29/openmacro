@@ -117,7 +117,17 @@ export async function updateEntry(db: SQLiteDatabase, id: number, input: { meal:
   await db.runAsync('UPDATE log_entries SET meal = ?, grams = ?, nutrients = ? WHERE id = ?', input.meal, input.grams, JSON.stringify(input.nutrients), id);
 }
 
-export const deleteEntry = (db: SQLiteDatabase, id: number) => db.runAsync('DELETE FROM log_entries WHERE id = ?', id);
+// For entries ticked in the food log. `meal: null` keeps each entry's own meal.
+const IN_IDS = 'id IN (SELECT value FROM json_each(?))';
+export const deleteEntries = (db: SQLiteDatabase, ids: number[]) => db.runAsync(`DELETE FROM log_entries WHERE ${IN_IDS}`, JSON.stringify(ids));
+export const moveEntries = (db: SQLiteDatabase, ids: number[], date: ISODate, meal: Meal | null) =>
+  db.runAsync(`UPDATE log_entries SET date = ?, meal = COALESCE(?, meal) WHERE ${IN_IDS}`, date, meal, JSON.stringify(ids));
+export const copyEntries = (db: SQLiteDatabase, ids: number[], date: ISODate, meal: Meal | null) =>
+  db.runAsync(
+    `INSERT INTO log_entries (date, meal, created_at, food_id, name, grams, nutrients)
+     SELECT ?, COALESCE(?, meal), ? + id, food_id, name, grams, nutrients FROM log_entries WHERE ${IN_IDS}`,
+    date, meal, Date.now(), JSON.stringify(ids),
+  );
 
 export async function copyDay(db: SQLiteDatabase, from: ISODate, to: ISODate) {
   await db.runAsync(
